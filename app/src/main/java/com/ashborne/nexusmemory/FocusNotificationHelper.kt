@@ -1,0 +1,149 @@
+package com.ashborne.nexusmemory
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+object FocusController {
+    const val CHANNEL_ID = "nexusmemory_focus_channel"
+    const val NOTIFICATION_ID = 2704
+    const val ACTION_CLOSE_OTHERS = "com.ashborne.nexusmemory.action.FOCUS_CLOSE_OTHERS"
+    const val ACTION_RELEASE_TRAFFIC = "com.ashborne.nexusmemory.action.FOCUS_RELEASE_TRAFFIC"
+    const val ACTION_OPEN_APP = "com.ashborne.nexusmemory.action.FOCUS_OPEN_APP"
+
+    private val _focusActive = MutableStateFlow(false)
+    val focusActive: StateFlow<Boolean> = _focusActive
+
+    private val _pinnedPackages = MutableStateFlow<Set<String>>(emptySet())
+    val pinnedPackages: StateFlow<Set<String>> = _pinnedPackages
+
+    private val _lastFocusEvent = MutableStateFlow<String?>(null)
+    val lastFocusEvent: StateFlow<String?> = _lastFocusEvent
+
+    fun setFocusActive(active: Boolean) {
+        _focusActive.value = active
+    }
+
+    fun setPinnedPackages(pkgs: Set<String>) {
+        _pinnedPackages.value = pkgs.toSet()
+    }
+
+    fun dispatchEvent(action: String) {
+        _lastFocusEvent.value = action
+    }
+
+    fun consumeEvent(): String? {
+        val current = _lastFocusEvent.value
+        _lastFocusEvent.value = null
+        return current
+    }
+
+    fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Mode Focus NexusMemory",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Contrôle rapide des applications épinglées et libération des autres apps"
+                setShowBadge(false)
+            }
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    fun showOrUpdateNotification(context: Context, focusOn: Boolean, pinnedCount: Int, statusText: String? = null) {
+        ensureChannel(context)
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            action = ACTION_OPEN_APP
+        }
+        val openPending = PendingIntent.getActivity(
+            context,
+            10,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val closeOthersIntent = Intent(context, FocusActionReceiver::class.java).apply {
+            action = ACTION_CLOSE_OTHERS
+        }
+        val closeOthersPending = PendingIntent.getBroadcast(
+            context,
+            11,
+            closeOthersIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val releaseIntent = Intent(context, FocusActionReceiver::class.java).apply {
+            action = ACTION_RELEASE_TRAFFIC
+        }
+        val releasePending = PendingIntent.getBroadcast(
+            context,
+            12,
+            releaseIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = if (focusOn) {
+            "Focus actif • $pinnedCount app(s) épinglée(s)"
+        } else {
+            "NexusMemory • Prêt ($pinnedCount épinglée(s))"
+        }
+        val body = statusText ?: if (focusOn) {
+            "Autres apps fermées. Appuie sur Libérer pour tout rouvrir."
+        } else {
+            "Ferme les apps non épinglées ou libère l'accès."
+        }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_menu_manage)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openPending)
+            .setOngoing(focusOn)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(0, "Fermer autres", closeOthersPending)
+            .addAction(0, "Libérer", releasePending)
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
+        } catch (_: SecurityException) {
+            // Permission POST_NOTIFICATIONS non encore accordée sur Android 13+
+        }
+    }
+
+    fun dismissNotification(context: Context) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    }
+}
+
+class FocusActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val act = intent?.action ?: return
+        if (act == FocusController.ACTION_CLOSE_OTHERS || act == FocusController.ACTION_RELEASE_TRAFFIC) {
+            FocusController.dispatchEvent(act)
+            val wakeIntent = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                action = act
+            }
+            try {
+                context.startActivity(wakeIntent)
+            } catch (_: Exception) {
+                // Ignore si l'activité est déjà au premier plan
+            }
+        }
+    }
+}

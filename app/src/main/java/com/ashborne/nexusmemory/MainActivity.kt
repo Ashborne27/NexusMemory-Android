@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -353,6 +355,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
         super.onCreate(savedInstanceState)
 
         val prefs = getSharedPreferences("nexus_memory_prefs", Context.MODE_PRIVATE)
@@ -394,6 +399,29 @@ class MainActivity : ComponentActivity() {
                                     refreshTick++
                                 }
                             }, 1800L)
+                    }
+                }
+                val focusActive by FocusController.focusActive.collectAsState()
+                val focusEvent by FocusController.lastFocusEvent.collectAsState()
+                LaunchedEffect(focusActive, selectedPackages.size) {
+                    FocusController.setPinnedPackages(selectedPackages)
+                    FocusController.showOrUpdateNotification(context, focusActive, selectedPackages.size)
+                }
+                LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
+                    val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
+                    when (ev) {
+                        FocusController.ACTION_CLOSE_OTHERS -> {
+                            FocusController.setFocusActive(true)
+                            if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+                                executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
+                            }
+                            FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
+                        }
+                        FocusController.ACTION_RELEASE_TRAFFIC -> {
+                            FocusController.setFocusActive(false)
+                            refreshAllState(manual = true)
+                            FocusController.showOrUpdateNotification(context, false, selectedPackages.size, "Trafic libéré : autres apps autorisées")
+                        }
                     }
                 }
                 var isStoppingAuto: Boolean by remember { mutableStateOf(false) }
