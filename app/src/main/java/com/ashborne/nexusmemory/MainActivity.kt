@@ -424,6 +424,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
+                        }
+                        FocusController.ACTION_RELEASE_TRAFFIC -> {
+                            FocusController.setFocusActive(false)
+                            refreshAllState(manual = true)
+                            FocusController.showOrUpdateNotification(context, false, selectedPackages.size, "Trafic libéré : autres apps autorisées")
+                        }
+                    }
+                }
                 var isStoppingAuto: Boolean by remember { mutableStateOf(false) }
                 var wasWifiConnected by remember { mutableStateOf(false) }
                 var pendingConfirmItems: List<InstalledAppItem>? by remember { mutableStateOf(null) }
