@@ -838,8 +838,8 @@ executeStopQueue(uncheckedTargets, "Apps non cochées", false)
 val focusActive by FocusController.focusActive.collectAsState()
 val focusEvent by FocusController.lastFocusEvent.collectAsState()
 LaunchedEffect(focusActive, selectedPackages.size) {
-    FocusController.setPinnedPackages(selectedPackages)
-    FocusController.showOrUpdateNotification(context, focusActive, selectedPackages.size)
+    FocusController.setPinnedPackages(selectedPackages.toSet())
+    FocusController.showOrUpdateNotification(applicationContext, focusActive, selectedPackages.size)
 }
 LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
     val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
@@ -849,12 +849,12 @@ LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
             if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
                 executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
             }
-            FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
+            FocusController.showOrUpdateNotification(applicationContext, true, selectedPackages.size, "Focus actif : autres apps fermées")
         }
         FocusController.ACTION_RELEASE_TRAFFIC -> {
             FocusController.setFocusActive(false)
             refreshAllStates(manual = true)
-            FocusController.showOrUpdateNotification(context, false, selectedPackages.size, "Trafic libéré : autres apps autorisées")
+            FocusController.showOrUpdateNotification(applicationContext, false, selectedPackages.size, "Trafic libéré : autres apps autorisées")
         }
     }
 }
