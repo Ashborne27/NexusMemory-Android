@@ -577,9 +577,7 @@ class MainActivity : ComponentActivity() {
                     FocusController.setFocusActive(true)
                     if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
                     executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
-                    }
-
-                    refreshAllStates(manual = false)
+                    }refreshAllStates(manual = false)
                     if (shizukuReady && userService != null && !isStoppingAuto) {
                         isStoppingAuto = true
                         statusMessage = "Arrêt forcé de ${pkgs.size} apps via Shizuku..."
