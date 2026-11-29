@@ -401,29 +401,6 @@ class MainActivity : ComponentActivity() {
                             }, 1800L)
                     }
                 }
-                val focusActive by FocusController.focusActive.collectAsState()
-                val focusEvent by FocusController.lastFocusEvent.collectAsState()
-                LaunchedEffect(focusActive, selectedPackages.size) {
-                    FocusController.setPinnedPackages(selectedPackages)
-                    FocusController.showOrUpdateNotification(context, focusActive, selectedPackages.size)
-                }
-                LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
-                    val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
-                    when (ev) {
-                        FocusController.ACTION_CLOSE_OTHERS -> {
-                            FocusController.setFocusActive(true)
-                            if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
-                                executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
-                            }
-                            FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
-                        }
-                        FocusController.ACTION_RELEASE_TRAFFIC -> {
-                            FocusController.setFocusActive(false)
-                            refreshAllStates(manual = true)
-                            FocusController.showOrUpdateNotification(context, false, selectedPackages.size, "Trafic libéré : autres apps autorisées")
-                        }
-                    }
-                }
                 var isStoppingAuto: Boolean by remember { mutableStateOf(false) }
                 var wasWifiConnected by remember { mutableStateOf(false) }
                 var pendingConfirmItems: List<InstalledAppItem>? by remember { mutableStateOf(null) }
@@ -857,6 +834,29 @@ wasWifiConnected = wifiConnected
 if (justConnectedWifi && shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
 executeStopQueue(uncheckedTargets, "Apps non cochées", false)
 }
+}
+val focusActive by FocusController.focusActive.collectAsState()
+val focusEvent by FocusController.lastFocusEvent.collectAsState()
+LaunchedEffect(focusActive, selectedPackages.size) {
+    FocusController.setPinnedPackages(selectedPackages)
+    FocusController.showOrUpdateNotification(context, focusActive, selectedPackages.size)
+}
+LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
+    val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
+    when (ev) {
+        FocusController.ACTION_CLOSE_OTHERS -> {
+            FocusController.setFocusActive(true)
+            if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+                executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
+            }
+            FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
+        }
+        FocusController.ACTION_RELEASE_TRAFFIC -> {
+            FocusController.setFocusActive(false)
+            refreshAllStates(manual = true)
+            FocusController.showOrUpdateNotification(context, false, selectedPackages.size, "Trafic libéré : autres apps autorisées")
+        }
+    }
 }
 
                                 Row(
