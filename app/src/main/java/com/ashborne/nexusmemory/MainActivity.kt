@@ -400,22 +400,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }, 1800L)
                     }
-                }
-                val focusActive by FocusController.focusActive.collectAsState()
-                val focusEvent by FocusController.lastFocusEvent.collectAsState()
-                LaunchedEffect(focusActive, selectedPackages.size) {
-                    FocusController.setPinnedPackages(selectedPackages)
-                    FocusController.showOrUpdateNotification(context, focusActive, selectedPackages.size)
-                }
-                LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
-                    val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
-                    when (ev) {
-                        FocusController.ACTION_CLOSE_OTHERS -> {
-                            FocusController.setFocusActive(true)
-                            if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
-                                executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
-                            }
-                            FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
+                }FocusController.showOrUpdateNotification(context, true, selectedPackages.size, "Focus actif : autres apps fermées")
                         }
                         FocusController.ACTION_RELEASE_TRAFFIC -> {
                             FocusController.setFocusActive(false)
@@ -578,6 +563,20 @@ class MainActivity : ComponentActivity() {
                     if (ordered.isEmpty()) {
                         statusMessage = "Aucune application non protégée à fermer."
                         return
+                    }
+                    val focusActive by FocusController.focusActive.collectAsState()
+                    val focusEvent by FocusController.lastFocusEvent.collectAsState()
+                    LaunchedEffect(focusActive, selectedPackages.size) {
+                    FocusController.setPinnedPackages(selectedPackages)
+                    FocusController.showOrUpdateNotification(context, focusActive, selectedPackages.size)
+                    }
+                    LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
+                    val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
+                    when (ev) {
+                    FocusController.ACTION_CLOSE_OTHERS -> {
+                    FocusController.setFocusActive(true)
+                    if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+                    executeStopQueue(uncheckedTargets, "Mode Focus (apps non épinglées)", false)
                     }
 
                     refreshAllStates(manual = false)
