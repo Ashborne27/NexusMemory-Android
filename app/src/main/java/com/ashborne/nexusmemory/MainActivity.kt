@@ -354,6 +354,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == FocusController.ACTION_PICK_FOCUS_APPS) {
+            intent.action = null
+            FocusController.dispatchEvent(FocusController.ACTION_PICK_FOCUS_APPS)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
@@ -898,6 +907,14 @@ if (wifiConnected && shizukuReady && serviceConnected && userService != null && 
             )
         }
 
+        LaunchedEffect(Unit) {
+        if (!hasShizukuPermissionSafe() && isShizukuBinderReady()) {
+            requestShizukuPermissionSafe()
+        } else if (hasShizukuPermissionSafe()) {
+            ensureUserServiceBound()
+        }
+    }
+
     val focusActive by FocusController.focusActive.collectAsState()
 val focusEvent by FocusController.lastFocusEvent.collectAsState()
 LaunchedEffect(focusActive, selectedPackages.size) {
@@ -906,14 +923,18 @@ LaunchedEffect(focusActive, selectedPackages.size) {
 }
 
         val act = intent?.action
-        if (act == FocusController.ACTION_PICK_FOCUS_APPS) {
+        if (act == FocusController.ACTION_PICK_FOCUS_APPS || FocusController.lastFocusEvent.value == FocusController.ACTION_PICK_FOCUS_APPS) {
             showFocusPickerDialog = true
             intent?.action = null
+            FocusController.consumeEvent()
         }
 
     LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
     val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
     when (ev) {
+                FocusController.ACTION_PICK_FOCUS_APPS -> {
+                    showFocusPickerDialog = true
+                }
         FocusController.ACTION_CLOSE_OTHERS -> {
             FocusController.setFocusActive(true)
             if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
