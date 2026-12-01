@@ -96,7 +96,16 @@ object FocusController {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val pickAppsIntent = Intent(context, MainActivity::class.java).apply {
+        val pickAppsIntent = if (FocusOverlayManager.canDrawOverlays(context)) {
+            Intent(context, com.ashborne.nexusmemory.receiver.FocusOverlayReceiver::class.java).apply {
+                action = ACTION_PICK_FOCUS_APPS
+            }
+        } else {
+            Intent(context, MainActivity::class.java).apply {
+        }
+        val _unusedPickConfig = if (false) {
+            Intent(context, MainActivity::class.java).apply {
+            if (FocusOverlayManager.canDrawOverlays(context)) addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             action = ACTION_PICK_FOCUS_APPS
         }

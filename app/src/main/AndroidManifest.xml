@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -48,6 +49,13 @@
             <intent-filter>
                 <action android:name="com.ashborne.nexusmemory.action.FOCUS_CLOSE_OTHERS" />
                 <action android:name="com.ashborne.nexusmemory.action.FOCUS_RELEASE_TRAFFIC" />
+            </intent-filter>
+        </receiver>
+            <receiver
+            android:name=".receiver.FocusOverlayReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ashborne.nexusmemory.action.FOCUS_PICK_APPS" />
             </intent-filter>
         </receiver>
     </application>
