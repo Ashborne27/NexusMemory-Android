@@ -922,14 +922,6 @@ LaunchedEffect(focusActive, selectedPackages.size) {
             FocusController.showOrUpdateNotification(applicationContext, true, selectedPackages.size, "Focus actif : autres apps fermées")
         }
         
-        LaunchedEffect(focusActive, shizukuReady, serviceConnected, userService, isStoppingAuto) {
-            while (focusActive) {
-                kotlinx.coroutines.delay(15000L)
-                if (FocusController.focusActive.value && shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
-                    executeStopQueue(uncheckedTargets, "Maintien Focus (apps non cochées)", false)
-                }
-            }
-        }
 
         FocusController.ACTION_RELEASE_TRAFFIC -> {
             FocusController.setFocusActive(false)
@@ -938,6 +930,15 @@ LaunchedEffect(focusActive, selectedPackages.size) {
         }
     }
 }
+    LaunchedEffect(focusActive, shizukuReady, serviceConnected, userService, isStoppingAuto) {
+        while (focusActive) {
+            kotlinx.coroutines.delay(15000L)
+            if (FocusController.focusActive.value && shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+                executeStopQueue(uncheckedTargets, "Maintien Focus (apps non cochées)", false)
+            }
+        }
+    }
+
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
