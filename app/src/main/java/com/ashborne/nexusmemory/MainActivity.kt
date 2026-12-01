@@ -845,7 +845,7 @@ if (wifiConnected && shizukuReady && serviceConnected && userService != null && 
                 title = { Text("Apps à garder ouvertes") },
                 text = {
                     LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                        items(apps, key = { it.packageName }) { appInfo ->
+                        items(filteredApps, key = { it.packageName }) { appInfo ->
                             val checked = appInfo.packageName in selectedPackages
                             Row(
                                 modifier = Modifier
@@ -865,7 +865,7 @@ if (wifiConnected && shizukuReady && serviceConnected && userService != null && 
                                     }
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = appInfo.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(text = appInfo.appName, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                         }
                     }
