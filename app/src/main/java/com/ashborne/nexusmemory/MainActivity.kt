@@ -557,7 +557,6 @@ class MainActivity : ComponentActivity() {
                         return
                     }
 
-                    refreshAllStates(manual = false)
                     if (shizukuReady && userService != null && !isStoppingAuto) {
                         isStoppingAuto = true
                         statusMessage = "Arrêt forcé de ${pkgs.size} apps via Shizuku..."
@@ -832,7 +831,10 @@ LaunchedEffect(wifiConnected) {
 val justConnectedWifi = !wasWifiConnected && wifiConnected
 wasWifiConnected = wifiConnected
 if (justConnectedWifi && shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
-executeStopQueue(uncheckedTargets, "Apps non cochées", false)
+kotlinx.coroutines.delay(2000L)
+if (wifiConnected && shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+    executeStopQueue(uncheckedTargets, "Apps non cochées", false)
+}
 }
 }
 val focusActive by FocusController.focusActive.collectAsState()
