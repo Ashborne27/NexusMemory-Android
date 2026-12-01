@@ -103,8 +103,6 @@ object FocusController {
         } else {
             Intent(context, MainActivity::class.java).apply {
         }
-        val _unusedPickConfig = if (false) {
-            Intent(context, MainActivity::class.java).apply {
             if (FocusOverlayManager.canDrawOverlays(context)) addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             action = ACTION_PICK_FOCUS_APPS
