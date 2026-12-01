@@ -837,13 +837,81 @@ if (wifiConnected && shizukuReady && serviceConnected && userService != null && 
 }
 }
 }
-val focusActive by FocusController.focusActive.collectAsState()
+    var showFocusPickerDialog by remember { mutableStateOf(false) }
+
+        if (showFocusPickerDialog) {
+            AlertDialog(
+                onDismissRequest = { showFocusPickerDialog = false },
+                title = { Text("Apps à garder ouvertes") },
+                text = {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(apps, key = { it.packageName }) { appInfo ->
+                            val checked = appInfo.packageName in selectedPackages
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (checked) selectedPackages.remove(appInfo.packageName)
+                                        else selectedPackages.add(appInfo.packageName)
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { isChecked ->
+                                        if (isChecked) selectedPackages.add(appInfo.packageName)
+                                        else selectedPackages.remove(appInfo.packageName)
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = appInfo.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showFocusPickerDialog = false
+                            FocusController.setPinnedPackages(selectedPackages.toSet())
+                            FocusController.setFocusActive(true)
+                            if (shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+                                executeStopQueue(uncheckedTargets, "Mode Focus (apps non cochées)", false)
+                            }
+                            FocusController.showOrUpdateNotification(
+                                applicationContext,
+                                true,
+                                selectedPackages.size,
+                                "Focus actif : autres apps maintenues fermées"
+                            )
+                        }
+                    ) {
+                        Text("Fermer les autres")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showFocusPickerDialog = false }) {
+                        Text("Annuler")
+                    }
+                }
+            )
+        }
+
+    val focusActive by FocusController.focusActive.collectAsState()
 val focusEvent by FocusController.lastFocusEvent.collectAsState()
 LaunchedEffect(focusActive, selectedPackages.size) {
     FocusController.setPinnedPackages(selectedPackages.toSet())
     FocusController.showOrUpdateNotification(applicationContext, focusActive, selectedPackages.size)
 }
-LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
+
+        val act = intent?.action
+        if (act == FocusController.ACTION_PICK_FOCUS_APPS) {
+            showFocusPickerDialog = true
+            intent?.action = null
+        }
+
+    LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
     val ev = FocusController.consumeEvent() ?: return@LaunchedEffect
     when (ev) {
         FocusController.ACTION_CLOSE_OTHERS -> {
@@ -853,6 +921,16 @@ LaunchedEffect(focusEvent, shizukuReady, serviceConnected, userService) {
             }
             FocusController.showOrUpdateNotification(applicationContext, true, selectedPackages.size, "Focus actif : autres apps fermées")
         }
+        
+        LaunchedEffect(focusActive, shizukuReady, serviceConnected, userService, isStoppingAuto) {
+            while (focusActive) {
+                kotlinx.coroutines.delay(15000L)
+                if (FocusController.focusActive.value && shizukuReady && serviceConnected && userService != null && !isStoppingAuto && uncheckedTargets.isNotEmpty()) {
+                    executeStopQueue(uncheckedTargets, "Maintien Focus (apps non cochées)", false)
+                }
+            }
+        }
+
         FocusController.ACTION_RELEASE_TRAFFIC -> {
             FocusController.setFocusActive(false)
             refreshAllStates(manual = true)

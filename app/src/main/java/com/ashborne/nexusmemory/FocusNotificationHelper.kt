@@ -18,6 +18,7 @@ object FocusController {
     const val ACTION_CLOSE_OTHERS = "com.ashborne.nexusmemory.action.FOCUS_CLOSE_OTHERS"
     const val ACTION_RELEASE_TRAFFIC = "com.ashborne.nexusmemory.action.FOCUS_RELEASE_TRAFFIC"
     const val ACTION_OPEN_APP = "com.ashborne.nexusmemory.action.FOCUS_OPEN_APP"
+    const val ACTION_PICK_FOCUS_APPS = "com.ashborne.nexusmemory.action.FOCUS_PICK_APPS"
 
     private val _focusActive = MutableStateFlow(false)
     val focusActive: StateFlow<Boolean> = _focusActive
@@ -95,6 +96,17 @@ object FocusController {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val pickAppsIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            action = ACTION_PICK_FOCUS_APPS
+        }
+        val pickAppsPending = PendingIntent.getActivity(
+            context,
+            13,
+            pickAppsIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val title = if (focusOn) {
             "Focus actif • $pinnedCount app(s) épinglée(s)"
         } else {
@@ -115,6 +127,7 @@ object FocusController {
             .setOngoing(focusOn)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(0, "Choisir apps", pickAppsPending)
             .addAction(0, "Fermer autres", closeOthersPending)
             .addAction(0, "Libérer", releasePending)
 
