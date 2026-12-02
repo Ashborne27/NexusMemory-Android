@@ -96,7 +96,8 @@ object FocusController {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val pickAppsIntent = if (FocusOverlayManager.canDrawOverlays(context)) {
+        val useOverlayReceiver = FocusOverlayManager.canDrawOverlays(context)
+        val pickAppsIntent = if (useOverlayReceiver) {
             Intent(context, com.ashborne.nexusmemory.receiver.FocusOverlayReceiver::class.java).apply {
                 action = ACTION_PICK_FOCUS_APPS
             }
@@ -106,9 +107,7 @@ object FocusController {
                 action = ACTION_PICK_FOCUS_APPS
             }
         }
-        } else {
-            Intent(context, MainActivity::class.java).apply {
-        }
+
         val pickAppsPending = if (useOverlayReceiver) {
             PendingIntent.getBroadcast(
                 context,
