@@ -2,11 +2,14 @@ package com.ashborne.nexusmemory
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -19,6 +22,10 @@ import android.widget.TextView
 
 object FocusOverlayManager {
     private var overlayView: View? = null
+    private var isOpening: Boolean = false
+    @Volatile
+    private var cachedCandidates: List<Pair<String, String>>? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     fun canDrawOverlays(context: Context): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
@@ -32,6 +39,110 @@ object FocusOverlayManager {
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         }
+    }
+
+    private fun isSystemPackage(appInfo: ApplicationInfo?): Boolean {
+        if (appInfo == null) return true
+        val flags = appInfo.flags
+        val isSys = (flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
+            (flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+        if (!isSys) return false
+        val pkg = appInfo.packageName.orEmpty()
+        val allowedSystemPrefixes = listOf(
+            "com.whatsapp",
+            "com.android.chrome",
+            "com.google.android.youtube",
+            "com.google.android.gm",
+            "org.telegram.messenger",
+            "com.facebook.katana",
+            "com.instagram.android",
+            "com.snapchat.android",
+            "com.twitter.android",
+            "com.zhiliaoapp.musically"
+        )
+        return allowedSystemPrefixes.none { pkg.startsWith(it) }
+    }
+
+    fun loadCandidateApps(context: Context, forceRefresh: Boolean = false): List<Pair<String, String>> {
+        if (!forceRefresh) {
+            cachedCandidates?.let { return it }
+        }
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolved = pm.queryIntentActivities(intent, 0)
+        val result = resolved
+            .mapNotNull { ri ->
+                val actInfo = ri.activityInfo ?: return@mapNotNull null
+                val pkg = actInfo.packageName ?: return@mapNotNull null
+                if (pkg == context.packageName) return@mapNotNull null
+                if (isSystemPackage(actInfo.applicationInfo)) return@mapNotNull null
+                val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty()
+                if (label.isBlank() || label == pkg) return@mapNotNull null
+                pkg to label
+            }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+        cachedCandidates = result
+        return result
+    }
+
+    fun showFromNotification(context: Context) {
+        if (isOpening || overlayView != null) return
+        if (!canDrawOverlays(context)) {
+            requestOverlayPermission(context)
+            return
+        }
+        isOpening = true
+        val appCtx = context.applicationContext
+        val initiallySelected = FocusController.pinnedPackages.value
+
+        cachedCandidates?.let { cached ->
+            mainHandler.post {
+                isOpening = false
+                showOverlayPicker(
+                    context = appCtx,
+                    candidates = cached,
+                    initiallySelected = initiallySelected,
+                    onConfirm = { chosen ->
+                        FocusController.setPinnedPackages(chosen)
+                        FocusController.setFocusActive(true)
+                        val toStop = cached.map { it.first }.filter { it !in chosen }
+                        FocusController.dispatchEvent(FocusController.ACTION_CLOSE_OTHERS)
+                        FocusController.showOrUpdateNotification(
+                            appCtx,
+                            true,
+                            chosen.size,
+                            "Focus actif : \${toStop.size} autres apps ciblées"
+                        )
+                    }
+                )
+            }
+            return
+        }
+
+        Thread {
+            val candidates = loadCandidateApps(appCtx, forceRefresh = false)
+            mainHandler.post {
+                isOpening = false
+                showOverlayPicker(
+                    context = appCtx,
+                    candidates = candidates,
+                    initiallySelected = initiallySelected,
+                    onConfirm = { chosen ->
+                        FocusController.setPinnedPackages(chosen)
+                        FocusController.setFocusActive(true)
+                        val toStop = candidates.map { it.first }.filter { it !in chosen }
+                        FocusController.dispatchEvent(FocusController.ACTION_CLOSE_OTHERS)
+                        FocusController.showOrUpdateNotification(
+                            appCtx,
+                            true,
+                            chosen.size,
+                            "Focus actif : \${toStop.size} autres apps ciblées"
+                        )
+                    }
+                )
+            }
+        }.start()
     }
 
     fun showOverlayPicker(
@@ -156,49 +267,8 @@ object FocusOverlayManager {
         }
     }
 
-
-    fun loadCandidateApps(context: Context): List<Pair<String, String>> {
-        val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = pm.queryIntentActivities(intent, 0)
-        return resolved
-            .mapNotNull { ri ->
-                val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
-                if (pkg == context.packageName) return@mapNotNull null
-                val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg }
-                pkg to label
-            }
-            .distinctBy { it.first }
-            .sortedBy { it.second.lowercase() }
-    }
-
-    fun showFromNotification(context: Context) {
-        if (!canDrawOverlays(context)) {
-            requestOverlayPermission(context)
-            return
-        }
-        val candidates = loadCandidateApps(context)
-        val initiallySelected = FocusController.pinnedPackages.value
-        showOverlayPicker(
-            context = context,
-            candidates = candidates,
-            initiallySelected = initiallySelected,
-            onConfirm = { chosen ->
-                FocusController.setPinnedPackages(chosen)
-                FocusController.setFocusActive(true)
-                val toStop = candidates.map { it.first }.filter { it !in chosen }
-                FocusController.dispatchEvent(FocusController.ACTION_CLOSE_OTHERS)
-                FocusController.showOrUpdateNotification(
-                    context,
-                    true,
-                    chosen.size,
-                    "Focus actif : ${toStop.size} autres apps ciblées"
-                )
-            }
-        )
-    }
-
     fun dismiss() {
+        isOpening = false
         val view = overlayView ?: return
         overlayView = null
         try {
