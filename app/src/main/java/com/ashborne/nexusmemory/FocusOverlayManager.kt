@@ -144,10 +144,9 @@ object FocusOverlayManager {
                     candidates = cached,
                     initiallySelected = initiallySelected,
                     onConfirm = { chosen ->
-                        FocusController.setPinnedPackages(chosen)
-                        FocusController.setFocusActive(true)
-                        val toStop = cached.map { it.first }.filter { it !in chosen }
-                        FocusController.dispatchEvent(FocusController.ACTION_CLOSE_OTHERS)
+                        val allPkgs = cached.map { it.first }
+                        val toStop = ShizukuEmbargoExecutor.computeTargets(appCtx, allPkgs, chosen)
+                        ShizukuEmbargoExecutor.startEmbargo(appCtx, allPkgs, chosen)
                         FocusController.showOrUpdateNotification(
                             appCtx,
                             true,
@@ -169,10 +168,9 @@ object FocusOverlayManager {
                     candidates = candidates,
                     initiallySelected = initiallySelected,
                     onConfirm = { chosen ->
-                        FocusController.setPinnedPackages(chosen)
-                        FocusController.setFocusActive(true)
-                        val toStop = candidates.map { it.first }.filter { it !in chosen }
-                        FocusController.dispatchEvent(FocusController.ACTION_CLOSE_OTHERS)
+                        val allPkgs = candidates.map { it.first }
+                        val toStop = ShizukuEmbargoExecutor.computeTargets(appCtx, allPkgs, chosen)
+                        ShizukuEmbargoExecutor.startEmbargo(appCtx, allPkgs, chosen)
                         FocusController.showOrUpdateNotification(
                             appCtx,
                             true,
