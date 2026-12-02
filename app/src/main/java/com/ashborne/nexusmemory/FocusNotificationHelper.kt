@@ -102,17 +102,28 @@ object FocusController {
             }
         } else {
             Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                action = ACTION_PICK_FOCUS_APPS
+            }
         }
-            if (FocusOverlayManager.canDrawOverlays(context)) addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            action = ACTION_PICK_FOCUS_APPS
+        } else {
+            Intent(context, MainActivity::class.java).apply {
         }
-        val pickAppsPending = PendingIntent.getActivity(
-            context,
-            13,
-            pickAppsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pickAppsPending = if (useOverlayReceiver) {
+            PendingIntent.getBroadcast(
+                context,
+                13,
+                pickAppsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else {
+            PendingIntent.getActivity(
+                context,
+                13,
+                pickAppsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
 
         val title = if (focusOn) {
             "Focus actif • $pinnedCount app(s) épinglée(s)"
