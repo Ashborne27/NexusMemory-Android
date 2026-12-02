@@ -63,6 +63,7 @@ object FocusController {
     }
 
     fun showOrUpdateNotification(context: Context, focusOn: Boolean, pinnedCount: Int, statusText: String? = null) {
+        FocusOverlayManager.preloadApps(context)
         ensureChannel(context)
 
         val openIntent = Intent(context, MainActivity::class.java).apply {

@@ -2,7 +2,8 @@ package com.ashborne.nexusmemory
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -41,26 +42,54 @@ object FocusOverlayManager {
         }
     }
 
-    private fun isSystemPackage(appInfo: ApplicationInfo?): Boolean {
-        if (appInfo == null) return true
-        val flags = appInfo.flags
-        val isSys = (flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
-            (flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
-        if (!isSys) return false
-        val pkg = appInfo.packageName.orEmpty()
-        val allowedSystemPrefixes = listOf(
-            "com.whatsapp",
-            "com.android.chrome",
-            "com.google.android.youtube",
-            "com.google.android.gm",
-            "org.telegram.messenger",
-            "com.facebook.katana",
-            "com.instagram.android",
-            "com.snapchat.android",
-            "com.twitter.android",
-            "com.zhiliaoapp.musically"
+    private fun getHomePackages(pm: PackageManager): Set<String> {
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolveList: List<ResolveInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(homeIntent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+        return resolveList.mapNotNull { it.activityInfo?.packageName }.toSet()
+    }
+
+    private fun isCriticalSystemPackage(pkg: String, homePackages: Set<String>, selfPkg: String): Boolean {
+        if (pkg == selfPkg || pkg in homePackages) return true
+        val criticalExact = setOf(
+            "android",
+            "com.android.systemui",
+            "com.android.settings",
+            "com.android.phone",
+            "com.android.server.telecom",
+            "com.android.incallui",
+            "com.android.contacts",
+            "com.android.packageinstaller",
+            "com.google.android.packageinstaller",
+            "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller",
+            "com.android.vending",
+            "moe.shizuku.privileged.api",
+            "rikka.shizuku"
         )
-        return allowedSystemPrefixes.none { pkg.startsWith(it) }
+        if (pkg in criticalExact) return true
+        val criticalPrefixes = listOf(
+            "com.android.inputmethod",
+            "com.google.android.inputmethod",
+            "com.samsung.android.honeyboard",
+            "com.sec.android.app.launcher",
+            "com.miui.home",
+            "com.oneplus.launcher",
+            "com.android.launcher",
+            "com.android.providers."
+        )
+        return criticalPrefixes.any { pkg.startsWith(it) }
+    }
+
+    fun preloadApps(context: Context) {
+        val appCtx = context.applicationContext
+        Thread {
+            loadCandidateApps(appCtx, forceRefresh = false)
+        }.start()
     }
 
     fun loadCandidateApps(context: Context, forceRefresh: Boolean = false): List<Pair<String, String>> {
@@ -68,31 +97,38 @@ object FocusOverlayManager {
             cachedCandidates?.let { return it }
         }
         val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = pm.queryIntentActivities(intent, 0)
-        val result = resolved
+        val homePackages = getHomePackages(pm)
+        val launcherIntent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolved: List<ResolveInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(launcherIntent, 0)
+        }
+
+        val list = resolved
             .mapNotNull { ri ->
                 val actInfo = ri.activityInfo ?: return@mapNotNull null
                 val pkg = actInfo.packageName ?: return@mapNotNull null
-                if (pkg == context.packageName) return@mapNotNull null
-                if (isSystemPackage(actInfo.applicationInfo)) return@mapNotNull null
-                val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty()
-                if (label.isBlank() || label == pkg) return@mapNotNull null
+                if (isCriticalSystemPackage(pkg, homePackages, context.packageName)) return@mapNotNull null
+                val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg }
                 pkg to label
             }
             .distinctBy { it.first }
             .sortedBy { it.second.lowercase() }
-        cachedCandidates = result
-        return result
+
+        cachedCandidates = list
+        return list
     }
 
     fun showFromNotification(context: Context) {
-        if (isOpening || overlayView != null) return
         if (!canDrawOverlays(context)) {
             requestOverlayPermission(context)
             return
         }
+        if (isOpening || overlayView != null) return
         isOpening = true
+
         val appCtx = context.applicationContext
         val initiallySelected = FocusController.pinnedPackages.value
 
@@ -112,7 +148,7 @@ object FocusOverlayManager {
                             appCtx,
                             true,
                             chosen.size,
-                            "Focus actif : \${toStop.size} autres apps ciblées"
+                            "Embargo actif : \${toStop.size} autres apps ciblées"
                         )
                     }
                 )
@@ -137,7 +173,7 @@ object FocusOverlayManager {
                             appCtx,
                             true,
                             chosen.size,
-                            "Focus actif : \${toStop.size} autres apps ciblées"
+                            "Embargo actif : \${toStop.size} autres apps ciblées"
                         )
                     }
                 )
