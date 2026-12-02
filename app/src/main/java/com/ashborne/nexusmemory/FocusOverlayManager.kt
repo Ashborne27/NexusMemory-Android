@@ -130,7 +130,11 @@ object FocusOverlayManager {
         isOpening = true
 
         val appCtx = context.applicationContext
-        val initiallySelected = FocusController.pinnedPackages.value
+        val initiallySelected = try {
+            FocusController.pinnedPackages.value
+        } catch (_: Throwable) {
+            emptySet()
+        }
 
         cachedCandidates?.let { cached ->
             mainHandler.post {
