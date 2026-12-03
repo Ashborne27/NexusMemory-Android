@@ -131,7 +131,7 @@ object FocusOverlayManager {
 
         val appCtx = context.applicationContext
         val initiallySelected = try {
-            FocusController.pinnedPackages.value
+            ShizukuEmbargoExecutor.loadSavedPinned(appCtx)
         } catch (_: Throwable) {
             emptySet()
         }

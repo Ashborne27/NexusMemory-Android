@@ -164,17 +164,29 @@ object FocusController {
 class FocusActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val act = intent?.action ?: return
-        if (act == FocusController.ACTION_CLOSE_OTHERS || act == FocusController.ACTION_RELEASE_TRAFFIC) {
-            FocusController.dispatchEvent(act)
-            val wakeIntent = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                action = act
-            }
-            try {
-                context.startActivity(wakeIntent)
-            } catch (_: Exception) {
-                // Ignore si l'activité est déjà au premier plan
-            }
+        val appCtx = context.applicationContext
+        if (act == FocusController.ACTION_CLOSE_OTHERS) {
+            val pinned = ShizukuEmbargoExecutor.loadSavedPinned(appCtx)
+            ShizukuEmbargoExecutor.startEmbargo(appCtx, emptyList(), pinned)
+            val targets = ShizukuEmbargoExecutor.computeTargets(appCtx, emptyList(), pinned)
+            FocusController.showOrUpdateNotification(
+                appCtx,
+                true,
+                pinned.size,
+                "Embargo actif : ${targets.size} autres apps ciblées"
+            )
+            return
+        }
+        if (act == FocusController.ACTION_RELEASE_TRAFFIC) {
+            ShizukuEmbargoExecutor.stopEmbargo(appCtx)
+            val pinned = ShizukuEmbargoExecutor.loadSavedPinned(appCtx)
+            FocusController.showOrUpdateNotification(
+                appCtx,
+                false,
+                pinned.size,
+                "Trafic libéré : autres apps autorisées"
+            )
+            return
         }
     }
 }
