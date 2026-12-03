@@ -30,6 +30,30 @@ class ForceStopUserService : IForceStopService.Stub() {
         }
     }
 
+    
+    override fun forceStopPackages(packageNames: Array<out String>?): Int {
+        val list = packageNames
+            ?.mapNotNull { raw ->
+                val pkg = raw.trim()
+                if (pkg.isEmpty() || protectedPackages.contains(pkg)) null else pkg
+            }
+            ?.distinct()
+            ?: emptyList()
+        if (list.isEmpty()) return 0
+        return try {
+            val joined = list.joinToString("; ") { pkg ->
+                val safe = pkg.replace("'", "'\\''")
+                "am force-stop '$safe'"
+            }
+            val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", joined))
+            val code = proc.waitFor()
+            if (code == 0) list.size else -2
+        } catch (e: Exception) {
+            Log.e("ForceStopUserService", "Erreur batch am force-stop", e)
+            -3
+        }
+    }
+
     @Throws(RemoteException::class)
     override fun destroy() {
         exitProcess(0)

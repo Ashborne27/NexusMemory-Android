@@ -15,11 +15,14 @@ object ShizukuEmbargoExecutor {
     private const val KEY_ACTIVE = "embargo_active"
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
     private var boundService: IForceStopService? = null
+    @Volatile
     private var isBinding: Boolean = false
+    @Volatile
+    private var isRunningBatch: Boolean = false
     private var pendingTargets: List<String> = emptyList()
     private var allKnownPackages: List<String> = emptyList()
-    private var loopRunnable: Runnable? = null
 
     private val protectedPackages = setOf(
         "android",
@@ -57,7 +60,7 @@ object ShizukuEmbargoExecutor {
             val targets = pendingTargets
             pendingTargets = emptyList()
             if (targets.isNotEmpty()) {
-                runForceStopAsync(targets)
+                runBatchForceStopAsync(targets)
             }
         }
 
@@ -117,47 +120,49 @@ object ShizukuEmbargoExecutor {
         val appCtx = context.applicationContext
         savePinned(appCtx, pinned)
         setPersistedActive(appCtx, true)
-        allKnownPackages = if (candidatePackages.isNotEmpty()) candidatePackages.distinct() else allKnownPackages
-        val targets = computeTargets(appCtx, allKnownPackages, pinned)
-        pendingTargets = targets
+        if (candidatePackages.isNotEmpty()) {
+            allKnownPackages = candidatePackages.distinct()
+        }
         FocusController.setPinnedPackages(pinned)
         FocusController.setFocusActive(true)
-        FocusController.dispatchEvent(FocusController.ACTION_CLOSE_OTHERS)
+        FocusEmbargoService.startService(appCtx)
 
-        executeOrBindAndStop(appCtx, targets)
-        scheduleMaintenanceLoop(appCtx)
+        Thread {
+            val targets = computeTargets(appCtx, allKnownPackages, pinned)
+            mainHandler.post {
+                executeOrBindAndStop(appCtx, targets)
+            }
+        }.start()
+    }
+
+    fun tickFromService(context: Context) {
+        if (!FocusController.focusActive.value) return
+        val appCtx = context.applicationContext
+        val pinned = loadSavedPinned(appCtx)
+        Thread {
+            val targets = computeTargets(appCtx, allKnownPackages, pinned)
+            if (targets.isNotEmpty()) {
+                mainHandler.post {
+                    executeOrBindAndStop(appCtx, targets)
+                }
+            }
+        }.start()
     }
 
     fun stopEmbargo(context: Context? = null) {
-        context?.let { setPersistedActive(it, false) }
+        context?.let {
+            setPersistedActive(it, false)
+            FocusEmbargoService.stopService(it)
+        }
         FocusController.setFocusActive(false)
         pendingTargets = emptyList()
-        loopRunnable?.let { mainHandler.removeCallbacks(it) }
-        loopRunnable = null
-    }
-
-    private fun scheduleMaintenanceLoop(appCtx: Context) {
-        loopRunnable?.let { mainHandler.removeCallbacks(it) }
-        val runnable = object : Runnable {
-            override fun run() {
-                if (!FocusController.focusActive.value) return
-                val pinned = loadSavedPinned(appCtx)
-                val targets = computeTargets(appCtx, allKnownPackages, pinned)
-                if (targets.isNotEmpty()) {
-                    executeOrBindAndStop(appCtx, targets)
-                }
-                mainHandler.postDelayed(this, 8_000L)
-            }
-        }
-        loopRunnable = runnable
-        mainHandler.postDelayed(runnable, 8_000L)
     }
 
     private fun executeOrBindAndStop(appCtx: Context, targets: List<String>) {
         if (targets.isEmpty()) return
         val svc = boundService
         if (svc != null) {
-            runForceStopAsync(targets)
+            runBatchForceStopAsync(targets)
             return
         }
 
@@ -187,16 +192,19 @@ object ShizukuEmbargoExecutor {
         }
     }
 
-    private fun runForceStopAsync(targets: List<String>) {
+    private fun runBatchForceStopAsync(targets: List<String>) {
+        if (isRunningBatch) return
         val svc = boundService ?: return
+        isRunningBatch = true
         Thread {
-            for (pkg in targets) {
-                if (!FocusController.focusActive.value) break
-                try {
-                    svc.forceStopPackage(pkg)
-                } catch (_: Throwable) {
-                    boundService = null
+            try {
+                if (FocusController.focusActive.value) {
+                    svc.forceStopPackages(targets.toTypedArray())
                 }
+            } catch (_: Throwable) {
+                boundService = null
+            } finally {
+                isRunningBatch = false
             }
         }.start()
     }
