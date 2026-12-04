@@ -71,24 +71,29 @@ object ShizukuEmbargoExecutor {
     }
 
     fun savePinned(context: Context, pinned: Set<String>) {
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putStringSet(KEY_PINNED, pinned)
-            .apply()
+        val appCtx = context.applicationContext
+        val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getStringSet(KEY_PINNED, emptySet()) ?: emptySet()
+        val finalSet = if (pinned.isEmpty() && existing.isNotEmpty() && FocusController.focusActive.value) {
+            existing
+        } else {
+            pinned.toSet()
+        }
+        prefs.edit().putStringSet(KEY_PINNED, finalSet).apply()
+        FocusController.setPinnedPackages(finalSet)
     }
 
     fun loadSavedPinned(context: Context): Set<String> {
-        val current = FocusController.pinnedPackages.value
-        if (current.isNotEmpty()) return current
         val saved = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getStringSet(KEY_PINNED, emptySet())
             ?: emptySet()
-        if (saved.isNotEmpty()) {
-            FocusController.setPinnedPackages(saved)
+        val current = FocusController.pinnedPackages.value
+        val merged = if (saved.isNotEmpty()) saved else current
+        if (merged.isNotEmpty() && current != merged) {
+            FocusController.setPinnedPackages(merged)
         }
-        return saved
+        return merged
     }
 
     private fun setPersistedActive(context: Context, active: Boolean) {
