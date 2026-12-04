@@ -153,6 +153,7 @@ object FocusOverlayManager {
                         val allPkgs = cached.map { it.first }
                         val toStop = ShizukuEmbargoExecutor.computeTargets(appCtx, allPkgs, chosen)
                         FocusController.setPinnedPackages(chosen)
+                        ShizukuEmbargoExecutor.savePinned(appCtx, chosen)
                         ShizukuEmbargoExecutor.startEmbargo(appCtx, allPkgs, chosen)
                         FocusController.showOrUpdateNotification(
                             appCtx,
@@ -178,6 +179,7 @@ object FocusOverlayManager {
                         val allPkgs = candidates.map { it.first }
                         val toStop = ShizukuEmbargoExecutor.computeTargets(appCtx, allPkgs, chosen)
                         FocusController.setPinnedPackages(chosen)
+                        ShizukuEmbargoExecutor.savePinned(appCtx, chosen)
                         ShizukuEmbargoExecutor.startEmbargo(appCtx, allPkgs, chosen)
                         FocusController.showOrUpdateNotification(
                             appCtx,

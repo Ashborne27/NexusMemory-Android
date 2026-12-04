@@ -106,6 +106,7 @@ object ShizukuEmbargoExecutor {
     }
 
     fun computeTargets(context: Context, candidatePackages: List<String>, pinned: Set<String>): List<String> {
+        val effectivePinned = pinned + FocusController.pinnedPackages.value + loadSavedPinned(context)
         val baseList = if (candidatePackages.isNotEmpty()) {
             candidatePackages
         } else {
@@ -113,7 +114,7 @@ object ShizukuEmbargoExecutor {
         }
         return baseList
             .distinct()
-            .filter { isSafeToStop(it, pinned) }
+            .filter { isSafeToStop(it, effectivePinned) }
     }
 
     fun startEmbargo(context: Context, candidatePackages: List<String>, pinned: Set<String>) {
