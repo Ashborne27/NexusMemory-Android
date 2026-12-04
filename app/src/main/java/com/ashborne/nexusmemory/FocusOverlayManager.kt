@@ -131,7 +131,13 @@ object FocusOverlayManager {
 
         val appCtx = context.applicationContext
         val initiallySelected = try {
-            ShizukuEmbargoExecutor.loadSavedPinned(appCtx)
+            val fromController = FocusController.pinnedPackages.value
+            if (fromController.isNotEmpty()) {
+                ShizukuEmbargoExecutor.savePinned(appCtx, fromController)
+                fromController
+            } else {
+                ShizukuEmbargoExecutor.loadSavedPinned(appCtx)
+            }
         } catch (_: Throwable) {
             emptySet()
         }
@@ -146,6 +152,7 @@ object FocusOverlayManager {
                     onConfirm = { chosen ->
                         val allPkgs = cached.map { it.first }
                         val toStop = ShizukuEmbargoExecutor.computeTargets(appCtx, allPkgs, chosen)
+                        FocusController.setPinnedPackages(chosen)
                         ShizukuEmbargoExecutor.startEmbargo(appCtx, allPkgs, chosen)
                         FocusController.showOrUpdateNotification(
                             appCtx,
@@ -170,6 +177,7 @@ object FocusOverlayManager {
                     onConfirm = { chosen ->
                         val allPkgs = candidates.map { it.first }
                         val toStop = ShizukuEmbargoExecutor.computeTargets(appCtx, allPkgs, chosen)
+                        FocusController.setPinnedPackages(chosen)
                         ShizukuEmbargoExecutor.startEmbargo(appCtx, allPkgs, chosen)
                         FocusController.showOrUpdateNotification(
                             appCtx,
@@ -227,13 +235,14 @@ object FocusOverlayManager {
             orientation = LinearLayout.VERTICAL
         }
 
-        for ((pkg, appLabel) in candidates) {
+        val safeCandidates = candidates.take(180)
+        for ((pkg, appLabel) in safeCandidates) {
             val cb = CheckBox(context).apply {
                 text = appLabel.ifBlank { pkg }
                 textSize = 15f
                 setTextColor(Color.parseColor("#1D1B20"))
                 isChecked = pkg in selected
-                setPadding(8, 12, 8, 12)
+                setPadding(8, 10, 8, 10)
                 setOnCheckedChangeListener { _, checked ->
                     if (checked) selected.add(pkg) else selected.remove(pkg)
                 }

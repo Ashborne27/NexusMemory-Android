@@ -14,9 +14,42 @@ class ForceStopUserService : IForceStopService.Stub() {
         "com.termux"
     )
 
+        private val protectedPrefixes = listOf(
+        "com.android.inputmethod",
+        "com.google.android.inputmethod",
+        "com.samsung.android.honeyboard",
+        "com.sec.android.app.launcher",
+        "com.miui.home",
+        "com.oneplus.launcher",
+        "com.android.launcher",
+        "com.android.providers."
+    )
+
+    private val extraProtectedPackages = setOf(
+        "android",
+        "com.android.systemui",
+        "com.android.settings",
+        "com.android.phone",
+        "com.android.server.telecom",
+        "com.android.incallui",
+        "com.android.contacts",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.android.vending"
+    )
+
+    private fun isSafePackageName(pkg: String): Boolean {
+        if (pkg.isEmpty()) return false
+        if (protectedPackages.contains(pkg) || extraProtectedPackages.contains(pkg)) return false
+        if (protectedPrefixes.any { pkg.startsWith(it) }) return false
+        return true
+    }
+
     override fun forceStopPackage(packageName: String?): Int {
         val pkg = packageName?.trim().orEmpty()
-        if (pkg.isEmpty() || protectedPackages.contains(pkg)) {
+        if (!isSafePackageName(pkg)) {
             return -1
         }
         return try {
@@ -35,7 +68,7 @@ class ForceStopUserService : IForceStopService.Stub() {
         val list = packageNames
             ?.mapNotNull { raw ->
                 val pkg = raw.trim()
-                if (pkg.isEmpty() || protectedPackages.contains(pkg)) null else pkg
+                if (!isSafePackageName(pkg)) null else pkg
             }
             ?.distinct()
             ?: emptyList()
