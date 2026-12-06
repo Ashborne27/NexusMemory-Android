@@ -63,7 +63,6 @@ object FocusController {
     }
 
     fun showOrUpdateNotification(context: Context, focusOn: Boolean, pinnedCount: Int, statusText: String? = null) {
-        FocusOverlayManager.preloadApps(context)
         ensureChannel(context)
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -157,7 +156,25 @@ object FocusController {
     }
 
     fun dismissNotification(context: Context) {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        val title = if (focusOn) {
+            "Focus actif • $pinnedCount app(s) exclue(s)"
+        } else {
+            "Focus inactif • $pinnedCount app(s) exclue(s)"
+        }
+        val body = statusText ?: if (focusOn) {
+            "Embargo actif : $pinnedCount app(s) exclue(s)"
+        } else {
+            "Appuie sur Choisir ou Fermer pour gérer les apps"
+        }
+        val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setContentIntent(openPending)
+            .setOngoing(focusOn)
+            .setSilent(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notif)
     }
 }
 
