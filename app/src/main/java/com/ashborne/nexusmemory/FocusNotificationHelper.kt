@@ -162,7 +162,6 @@ object FocusController {
         }
     }
 }
-}
 
 class FocusActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
