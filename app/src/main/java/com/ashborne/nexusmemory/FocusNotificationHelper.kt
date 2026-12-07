@@ -156,26 +156,12 @@ object FocusController {
     }
 
     fun dismissNotification(context: Context) {
-        val title = if (focusOn) {
-            "Focus actif • $pinnedCount app(s) exclue(s)"
-        } else {
-            "Focus inactif • $pinnedCount app(s) exclue(s)"
+        try {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        } catch (_: SecurityException) {
         }
-        val body = statusText ?: if (focusOn) {
-            "Embargo actif : $pinnedCount app(s) exclue(s)"
-        } else {
-            "Appuie sur Choisir ou Fermer pour gérer les apps"
-        }
-        val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setContentIntent(openPending)
-            .setOngoing(focusOn)
-            .setSilent(true)
-            .build()
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notif)
     }
+}
 }
 
 class FocusActionReceiver : BroadcastReceiver() {
