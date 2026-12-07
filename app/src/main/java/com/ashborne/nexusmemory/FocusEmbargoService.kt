@@ -75,18 +75,18 @@ class FocusEmbargoService : Service() {
         stopLoop()
         val r = object : Runnable {
             override fun run() {
-                if (!FocusController.focusActive.value) {
+                if (!FocusController.focusActive.value && !ShizukuEmbargoExecutor.isPersistedActive(applicationContext)) {
                     stopLoop()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return
                 }
                 ShizukuEmbargoExecutor.tickFromService(applicationContext)
-                handler.postDelayed(this, 20_000L)
+                handler.postDelayed(this, 3_000L)
             }
         }
         ticker = r
-        handler.postDelayed(r, 20_000L)
+        handler.postDelayed(r, 3_000L)
     }
 
     private fun stopLoop() {

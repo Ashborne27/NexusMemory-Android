@@ -96,6 +96,16 @@ object ShizukuEmbargoExecutor {
         return merged
     }
 
+    fun isPersistedActive(context: Context): Boolean {
+        return try {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_ACTIVE, false)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     private fun setPersistedActive(context: Context, active: Boolean) {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
