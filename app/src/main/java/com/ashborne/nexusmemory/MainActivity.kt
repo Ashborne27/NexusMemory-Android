@@ -541,6 +541,12 @@ setContent {
                         addAll(saved)
                     }
                 }
+        }
+    }
+
+                fun saveSelectedPackages() {
+                    prefs.edit().putStringSet("selected_to_stop_packages", selectedPackages.toSet()).apply()
+                }
 
     val externalPinned by FocusController.pinnedPackages.collectAsState()
     LaunchedEffect(externalPinned) {
@@ -551,12 +557,7 @@ setContent {
                 selectedPackages.addAll(externalPinned)
                 saveSelectedPackages()
             }
-        }
-    }
 
-                fun saveSelectedPackages() {
-                    prefs.edit().putStringSet("selected_to_stop_packages", selectedPackages.toSet()).apply()
-                }
 
                 fun toggleSelected(pkg: String, checked: Boolean) {
                     if (checked) {
