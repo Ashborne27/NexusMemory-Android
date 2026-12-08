@@ -557,6 +557,8 @@ setContent {
                 selectedPackages.addAll(externalPinned)
                 saveSelectedPackages()
             }
+        }
+    }
 
 
                 fun toggleSelected(pkg: String, checked: Boolean) {
