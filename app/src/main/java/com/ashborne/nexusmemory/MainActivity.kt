@@ -559,6 +559,8 @@ setContent {
             }
         }
     }
+        }
+    }
 
 
                 fun toggleSelected(pkg: String, checked: Boolean) {
@@ -1163,8 +1165,6 @@ LaunchedEffect(focusActive, selectedPackages.size) {
                     }
                 }
             }
-        }
-    }
 
 private fun applyZeroRamFilter(
     apps: List<InstalledAppItem>,
