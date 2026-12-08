@@ -39,7 +39,16 @@ object ShizukuEmbargoExecutor {
         "com.android.vending",
         "com.ashborne.nexusmemory",
         "moe.shizuku.privileged.api",
-        "com.termux"
+        "com.termux",
+        "com.google.android.gms",
+        "com.google.android.gsf",
+        "com.android.networkstack",
+        "com.android.networkstack.tethering.inprocess",
+        "com.android.captiveportallogin",
+        "com.sec.unifiedwfc",
+        "com.samsung.android.lool",
+        "com.samsung.android.sm.devicesecurity",
+        "com.termux.boot"
     )
 
     private val protectedPrefixes = listOf(
@@ -50,7 +59,12 @@ object ShizukuEmbargoExecutor {
         "com.miui.home",
         "com.oneplus.launcher",
         "com.android.launcher",
-        "com.android.providers."
+        "com.android.providers.",
+        "com.samsung.android.wifi.",
+        "com.android.wifi.",
+        "com.sec.ims",
+        "com.samsung.android.mcfserver",
+        "com.samsung.android.allshare."
     )
 
     private val serviceConnection = object : ServiceConnection {

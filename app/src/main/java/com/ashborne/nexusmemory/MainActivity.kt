@@ -374,7 +374,16 @@ class MainActivity : ComponentActivity() {
             getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val shizukuInstalled = isShizukuInstalled()
 
-        setContent {
+        
+private val NexusVibrantViolet = Color(0xFF6C47FF)
+private val NexusVibrantCyan = Color(0xFF00B8D9)
+private val NexusVibrantEmerald = Color(0xFF00A86B)
+private val NexusVibrantAmber = Color(0xFFFF8A00)
+private val NexusVibrantCoral = Color(0xFFFF4D6D)
+private val NexusSoftBg = Color(0xFFF3F5FF)
+private val NexusCardBg = Color(0xFFFFFFFF)
+
+setContent {
             MaterialTheme {
                 val coroutineScope = rememberCoroutineScope()
                 val lifecycleOwner = LocalLifecycleOwner.current
@@ -522,7 +531,19 @@ class MainActivity : ComponentActivity() {
                 val installedApps: List<InstalledAppItem> = appsPair.first
                 val rawCount: Int = appsPair.second
 
-                val selectedPackages = remember {
+                val externalPinned by FocusController.pinnedPackages.collectAsState()
+    LaunchedEffect(externalPinned) {
+        if (externalPinned.isNotEmpty() || prefs.contains("pinned_packages")) {
+            val currentSet = selectedPackages.toSet()
+            if (externalPinned != currentSet && externalPinned.isNotEmpty()) {
+                selectedPackages.clear()
+                selectedPackages.addAll(externalPinned)
+                saveSelectedPackages()
+            }
+        }
+    }
+
+    val selectedPackages = remember {
                     mutableStateListOf<String>().apply {
                         val saved: Set<String> =
                             prefs.getStringSet("selected_to_stop_packages", emptySet()) ?: emptySet()
