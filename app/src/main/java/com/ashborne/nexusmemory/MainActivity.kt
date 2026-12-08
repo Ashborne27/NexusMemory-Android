@@ -40,6 +40,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+private val NexusVibrantViolet = Color(0xFF6C47FF)
+private val NexusVibrantCyan = Color(0xFF00B8D9)
+private val NexusVibrantEmerald = Color(0xFF00A86B)
+private val NexusVibrantAmber = Color(0xFFFF8A00)
+private val NexusVibrantCoral = Color(0xFFFF4D6D)
+private val NexusSoftBg = Color(0xFFF3F5FF)
+private val NexusCardBg = Color(0xFFFFFFFF)
+
 
 data class InstalledAppItem(
     val appName: String,
@@ -375,13 +383,6 @@ class MainActivity : ComponentActivity() {
         val shizukuInstalled = isShizukuInstalled()
 
         
-private val NexusVibrantViolet = Color(0xFF6C47FF)
-private val NexusVibrantCyan = Color(0xFF00B8D9)
-private val NexusVibrantEmerald = Color(0xFF00A86B)
-private val NexusVibrantAmber = Color(0xFFFF8A00)
-private val NexusVibrantCoral = Color(0xFFFF4D6D)
-private val NexusSoftBg = Color(0xFFF3F5FF)
-private val NexusCardBg = Color(0xFFFFFFFF)
 
 setContent {
             MaterialTheme {
@@ -530,8 +531,17 @@ setContent {
                 }
                 val installedApps: List<InstalledAppItem> = appsPair.first
                 val rawCount: Int = appsPair.second
+}
 
-                val externalPinned by FocusController.pinnedPackages.collectAsState()
+    val selectedPackages = remember {
+                    mutableStateListOf<String>().apply {
+                        val saved: Set<String> =
+                            prefs.getStringSet("selected_to_stop_packages", emptySet()) ?: emptySet()
+                        addAll(saved)
+                    }
+                }
+
+    val externalPinned by FocusController.pinnedPackages.collectAsState()
     LaunchedEffect(externalPinned) {
         if (externalPinned.isNotEmpty() || prefs.contains("pinned_packages")) {
             val currentSet = selectedPackages.toSet()
@@ -542,14 +552,6 @@ setContent {
             }
         }
     }
-
-    val selectedPackages = remember {
-                    mutableStateListOf<String>().apply {
-                        val saved: Set<String> =
-                            prefs.getStringSet("selected_to_stop_packages", emptySet()) ?: emptySet()
-                        addAll(saved)
-                    }
-                }
 
                 fun saveSelectedPackages() {
                     prefs.edit().putStringSet("selected_to_stop_packages", selectedPackages.toSet()).apply()
