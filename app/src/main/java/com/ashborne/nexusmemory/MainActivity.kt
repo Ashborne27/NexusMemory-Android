@@ -1172,4 +1172,3 @@ private fun applyZeroRamFilter(
         item.ramMb > 0L || selectedPackages.contains(item.packageName)
     }
 }
-}
