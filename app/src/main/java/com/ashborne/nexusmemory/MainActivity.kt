@@ -30,7 +30,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,14 +40,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
-private val NexusVibrantViolet = Color(0xFF6C47FF)
-private val NexusVibrantCyan = Color(0xFF00B8D9)
-private val NexusVibrantEmerald = Color(0xFF00A86B)
-private val NexusVibrantAmber = Color(0xFFFF8A00)
-private val NexusVibrantCoral = Color(0xFFFF4D6D)
-private val NexusSoftBg = Color(0xFFF3F5FF)
-private val NexusCardBg = Color(0xFFFFFFFF)
-
 
 data class InstalledAppItem(
     val appName: String,
@@ -383,9 +374,7 @@ class MainActivity : ComponentActivity() {
             getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val shizukuInstalled = isShizukuInstalled()
 
-        
-
-setContent {
+        setContent {
             MaterialTheme {
                 val coroutineScope = rememberCoroutineScope()
                 val lifecycleOwner = LocalLifecycleOwner.current
@@ -532,26 +521,18 @@ setContent {
                 }
                 val installedApps: List<InstalledAppItem> = appsPair.first
                 val rawCount: Int = appsPair.second
-}
 
-    val selectedPackages = remember {
+                val selectedPackages = remember {
                     mutableStateListOf<String>().apply {
                         val saved: Set<String> =
                             prefs.getStringSet("selected_to_stop_packages", emptySet()) ?: emptySet()
                         addAll(saved)
                     }
                 }
-        }
-    }
 
                 fun saveSelectedPackages() {
                     prefs.edit().putStringSet("selected_to_stop_packages", selectedPackages.toSet()).apply()
                 }
-        }
-    }
-        }
-    }
-
 
                 fun toggleSelected(pkg: String, checked: Boolean) {
                     if (checked) {
@@ -1153,6 +1134,10 @@ LaunchedEffect(focusActive, selectedPackages.size) {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
 
 private fun applyZeroRamFilter(
     apps: List<InstalledAppItem>,
@@ -1162,3 +1147,6 @@ private fun applyZeroRamFilter(
     if (!hideZeroRam) return apps
     return apps.filter { item ->
         item.ramMb > 0L || selectedPackages.contains(item.packageName)
+    }
+}
+}
