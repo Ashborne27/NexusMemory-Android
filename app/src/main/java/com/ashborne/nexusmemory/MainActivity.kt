@@ -766,7 +766,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text("NexusMemory", style = MaterialTheme.typography.headlineSmall, color = NexusVibrantViolet)
                             TextButton(onClick = { refreshAllStates(manual = true) }) {
-                                Text("Actualiser")
+                                Text("Actualiser", color = NexusVibrantCyan)
                             }
                         }
                     }
