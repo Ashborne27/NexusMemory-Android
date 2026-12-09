@@ -764,7 +764,7 @@ class MainActivity : ComponentActivity() {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("NexusMemory", style = MaterialTheme.typography.headlineSmall)
+                            Text("NexusMemory", style = MaterialTheme.typography.headlineSmall, color = NexusVibrantViolet)
                             TextButton(onClick = { refreshAllStates(manual = true) }) {
                                 Text("Actualiser")
                             }
