@@ -547,16 +547,6 @@ setContent {
                 fun saveSelectedPackages() {
                     prefs.edit().putStringSet("selected_to_stop_packages", selectedPackages.toSet()).apply()
                 }
-
-    val externalPinned by FocusController.pinnedPackages.collectAsState()
-    LaunchedEffect(externalPinned) {
-        if (externalPinned.isNotEmpty() || prefs.contains("pinned_packages")) {
-            val currentSet = selectedPackages.toSet()
-            if (externalPinned != currentSet && externalPinned.isNotEmpty()) {
-                selectedPackages.clear()
-                selectedPackages.addAll(externalPinned)
-                saveSelectedPackages()
-            }
         }
     }
         }
@@ -1163,8 +1153,6 @@ LaunchedEffect(focusActive, selectedPackages.size) {
                             }
                         }
                     }
-                }
-            }
 
 private fun applyZeroRamFilter(
     apps: List<InstalledAppItem>,
