@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,14 @@ data class InstalledAppItem(
     val isUpdatedSystemFlag: Boolean,
     val ramMb: Long = 0L
 )
+
+private val NexusVibrantViolet = Color(0xFF6C47FF)
+private val NexusVibrantCyan = Color(0xFF00B8D9)
+private val NexusVibrantEmerald = Color(0xFF00A86B)
+private val NexusVibrantAmber = Color(0xFFFF8A00)
+private val NexusVibrantCoral = Color(0xFFFF4D6D)
+private val NexusSoftBg = Color(0xFFF3F5FF)
+private val NexusCardBg = Color(0xFFFFFFFF)
 
 class MainActivity : ComponentActivity() {
 
