@@ -384,7 +384,15 @@ class MainActivity : ComponentActivity() {
         val shizukuInstalled = isShizukuInstalled()
 
         setContent {
-            MaterialTheme {
+            val nexusColors = lightColorScheme(
+                primary = NexusVibrantViolet,
+                secondary = NexusVibrantCyan,
+                tertiary = NexusVibrantEmerald,
+                background = NexusSoftBg,
+                surface = NexusCardBg,
+                error = NexusVibrantCoral
+            )
+            MaterialTheme(colorScheme = nexusColors) {
                 val coroutineScope = rememberCoroutineScope()
                 val lifecycleOwner = LocalLifecycleOwner.current
                 val initialRam: Pair<Long, Long> = remember { getRamInfoMb() }
