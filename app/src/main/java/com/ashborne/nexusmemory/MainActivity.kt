@@ -442,7 +442,7 @@ class MainActivity : ComponentActivity() {
                     coroutineScope.launch(Dispatchers.IO) {
                         val ramNow = getRamInfoMb()
                         val binderReady = isShizukuBinderReady()
-                        val permReady = hasShizukuPermissionsSafe()
+                        val permReady = hasShizukuPermissionSafe()
                         withContext(Dispatchers.Main) {
                             availRamMb = ramNow.first
                             shizukuBinderActive = binderReady
