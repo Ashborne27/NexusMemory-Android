@@ -52,13 +52,11 @@ data class InstalledAppItem(
     val ramMb: Long = 0L
 )
 
-private val NexusCalmTitle = Color(0xFF6C47FF)
-private val NexusCalmAction = Color(0xFF00B8D9)
+private val NexusCalmTitle = Color(0xFF3F4678)
+private val NexusCalmAction = Color(0xFF2B6CB0)
 private val NexusVibrantEmerald = Color(0xFF00A86B)
 private val NexusVibrantAmber = Color(0xFFFF8A00)
 private val NexusVibrantCoral = Color(0xFFFF4D6D)
-private val NexusCalmTitle = Color(0xFF3F4678)
-private val NexusCalmAction = Color(0xFF2B6CB0)
 private val NexusSoftBg = Color(0xFFF3F5FF)
 private val NexusCardBg = Color(0xFFFFFFFF)
 
