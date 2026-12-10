@@ -159,7 +159,7 @@ object FocusOverlayManager {
                             appCtx,
                             true,
                             chosen.size,
-                            "Embargo actif : \${chosen.size} exclues • \${toStop.size} autres apps fermées"
+                            "Embargo actif : ${chosen.size} exclues • ${toStop.size} autres apps fermées"
                         )
                     }
                 )
@@ -185,7 +185,7 @@ object FocusOverlayManager {
                             appCtx,
                             true,
                             chosen.size,
-                            "Embargo actif : \${chosen.size} exclues • \${toStop.size} autres apps fermées"
+                            "Embargo actif : ${chosen.size} exclues • ${toStop.size} autres apps fermées"
                         )
                     }
                 )

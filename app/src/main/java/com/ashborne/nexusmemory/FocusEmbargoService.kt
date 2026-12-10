@@ -116,7 +116,19 @@ class FocusEmbargoService : Service() {
     }
 
     private fun buildNotification(content: String): Notification {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val reqCode = NOTIFICATION_ID
+        val pendingFlags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        } else {
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val contentIntent = android.app.PendingIntent.getActivity(this, reqCode, openIntent, pendingFlags)
         return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentIntent(contentIntent)
+            .setAutoCancel(false)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle("NexusMemory Focus")
             .setContentText(content)
