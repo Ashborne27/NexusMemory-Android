@@ -439,32 +439,26 @@ class MainActivity : ComponentActivity() {
                 var statusMessage: String by remember { mutableStateOf<String>("") }
 
                 fun refreshAllStates(manual: Boolean = false) {
-                    coroutineScope.launch(Dispatchers.IO) {
-                        val ramNow = getRamInfoMb()
-                        val binderReady = isShizukuBinderReady()
-                        val permReady = hasShizukuPermissionsSafe()
-                        withContext(Dispatchers.Main) {
-                            availRamMb = ramNow.first
-                            shizukuBinderActive = binderReady
-                            shizukuReady = permReady
-                            if (shizukuReady) {
-                                try {
-                                    ensureUserServiceBound()
-                                } catch (_: Throwable) {
-                                }
+                    val ramNow = getRamInfoMb()
+                    availRamMb = ramNow.first
+                    shizukuBinderActive = isShizukuBinderReady()
+                    shizukuReady = hasShizukuPermissionSafe()
+                    if (shizukuReady) {
+                        ensureUserServiceBound()
+                    }
+                    serviceConnected = userService != null
+                    if (shizukuReady && userService == null) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            val nowConnected = userService != null
+                            if (nowConnected != serviceConnected) {
+                                serviceConnected = nowConnected
+                                refreshTick++
                             }
-                            serviceConnected = userService != null
-                            if (shizukuReady && userService == null) {
-                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                    val nowConnected = userService != null
-                                    if (nowConnected != serviceConnected) {
-                                        serviceConnected = nowConnected
-                                        refreshTick++
-                                    }
-                                }, 600L)
-                            }
-                            refreshTick++
-                        }
+                        }, 600L)
+                    }
+                    refreshTick++
+                    if (manual) {
+                        statusMessage = "Actualisé • RAM libre : $availRamMb Mo"
                     }
                 }
 
