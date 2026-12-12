@@ -166,9 +166,16 @@ object ShizukuEmbargoExecutor {
     }
 
     fun tickFromService(context: Context) {
-        if (!FocusController.focusActive.value) return
         val appCtx = context.applicationContext
+        val persisted = isPersistedActive(appCtx)
+        if (!FocusController.focusActive.value && !persisted) return
+        if (persisted && !FocusController.focusActive.value) {
+            FocusController.setFocusActive(true)
+        }
         val pinned = loadSavedPinned(appCtx)
+        if (pinned.isNotEmpty() && FocusController.pinnedPackages.value != pinned) {
+            FocusController.setPinnedPackages(pinned)
+        }
         Thread {
             val targets = computeTargets(appCtx, allKnownPackages, pinned)
             if (targets.isNotEmpty()) {
