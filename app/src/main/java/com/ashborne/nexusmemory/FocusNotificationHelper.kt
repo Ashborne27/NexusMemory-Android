@@ -124,12 +124,14 @@ object FocusController {
             )
         }
 
-        val title = if (focusOn) {
-            "Focus actif • $pinnedCount app(s) épinglée(s)"
+        val activeState = focusOn || focusActive.value
+        val effectiveCount = if (pinnedCount > 0) pinnedCount else pinnedPackages.value.size
+        val title = if (activeState) {
+            "Focus actif • $effectiveCount app(s) épinglée(s)"
         } else {
-            "NexusMemory • Prêt ($pinnedCount épinglée(s))"
+            "NexusMemory • Prêt ($effectiveCount épinglée(s))"
         }
-        val body = statusText ?: if (focusOn) {
+        val body = statusText ?: if (activeState) {
             "Autres apps fermées. Appuie sur Libérer pour tout rouvrir."
         } else {
             "Ferme les apps non épinglées ou libère l'accès."
@@ -141,7 +143,7 @@ object FocusController {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openPending)
-            .setOngoing(focusOn)
+            .setOngoing(activeState)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(0, "Choisir apps", pickAppsPending)
