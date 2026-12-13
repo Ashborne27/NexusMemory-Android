@@ -154,6 +154,7 @@ object ShizukuEmbargoExecutor {
             allKnownPackages = candidatePackages.distinct()
         }
         FocusController.setPinnedPackages(pinned)
+        FocusController.showOrUpdateNotification(appCtx, true, pinned.size)
         FocusController.setFocusActive(true)
         FocusEmbargoService.startService(appCtx)
 
