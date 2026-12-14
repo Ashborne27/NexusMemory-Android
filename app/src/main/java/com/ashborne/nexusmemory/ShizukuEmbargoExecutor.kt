@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Handler
+import java.util.concurrent.Executors
 import android.os.IBinder
 import android.os.Looper
 import rikka.shizuku.Shizuku
@@ -15,6 +16,7 @@ object ShizukuEmbargoExecutor {
     private const val KEY_ACTIVE = "embargo_active"
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val embargoExecutor = Executors.newSingleThreadExecutor()
     @Volatile
     private var boundService: IForceStopService? = null
     @Volatile
@@ -181,7 +183,7 @@ object ShizukuEmbargoExecutor {
         Thread {
             val targets = computeTargets(appCtx, allKnownPackages, pinned)
             if (targets.isNotEmpty()) {
-                mainHandler.post {
+                embargoExecutor.execute {
                     executeOrBindAndStop(appCtx, targets)
                 }
             }
@@ -202,7 +204,7 @@ object ShizukuEmbargoExecutor {
         Thread {
             val targets = computeTargets(appCtx, allKnownPackages, pinned)
             if (targets.isNotEmpty()) {
-                mainHandler.post {
+                embargoExecutor.execute {
                     executeOrBindAndStop(appCtx, targets)
                 }
             }
