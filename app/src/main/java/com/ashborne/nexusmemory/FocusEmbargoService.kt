@@ -82,11 +82,11 @@ class FocusEmbargoService : Service() {
                     return
                 }
                 ShizukuEmbargoExecutor.tickFromService(applicationContext)
-                handler.postDelayed(this, 1_000L)
+                handler.postDelayed(this, 2_500L)
             }
         }
         ticker = r
-        handler.postDelayed(r, 1_000L)
+        handler.postDelayed(r, 2_500L)
     }
 
     private fun stopLoop() {
