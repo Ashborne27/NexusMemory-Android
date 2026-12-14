@@ -546,6 +546,14 @@ class MainActivity : ComponentActivity() {
                 val installedApps: List<InstalledAppItem> = appsPair.first
                 val rawCount: Int = appsPair.second
 
+    val controllerPinned by FocusController.pinnedPackages.collectAsState()
+    LaunchedEffect(controllerPinned) {
+        if (selectedPackages.toSet() != controllerPinned) {
+            selectedPackages.clear()
+            selectedPackages.addAll(controllerPinned)
+            prefs.edit().putStringSet("selected_to_stop_packages", controllerPinned.toSet()).apply()
+        }
+    }
                 val selectedPackages = remember {
                     mutableStateListOf<String>().apply {
                         val saved: Set<String> =
