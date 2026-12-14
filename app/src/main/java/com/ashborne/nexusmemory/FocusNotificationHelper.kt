@@ -124,8 +124,8 @@ object FocusController {
             )
         }
 
-        val activeState = focusOn || focusActive.value
-        val effectiveCount = if (pinnedCount > 0) pinnedCount else pinnedPackages.value.size
+        val activeState = focusOn
+        val effectiveCount = pinnedCount
         val title = if (activeState) {
             "Focus actif • $effectiveCount app(s) épinglée(s)"
         } else {
