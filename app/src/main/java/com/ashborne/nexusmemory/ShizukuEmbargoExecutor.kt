@@ -38,7 +38,6 @@ object ShizukuEmbargoExecutor {
         "com.google.android.packageinstaller",
         "com.android.permissioncontroller",
         "com.google.android.permissioncontroller",
-        "com.android.vending",
         "com.ashborne.nexusmemory",
         "moe.shizuku.privileged.api",
         "com.termux",

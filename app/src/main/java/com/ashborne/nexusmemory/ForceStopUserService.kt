@@ -36,8 +36,7 @@ class ForceStopUserService : IForceStopService.Stub() {
         "com.android.packageinstaller",
         "com.google.android.packageinstaller",
         "com.android.permissioncontroller",
-        "com.google.android.permissioncontroller",
-        "com.android.vending"
+        "com.google.android.permissioncontroller"
     )
 
     private fun isSafePackageName(pkg: String): Boolean {
@@ -64,6 +63,25 @@ class ForceStopUserService : IForceStopService.Stub() {
     }
 
     
+    private fun getActiveProcessNames(): Set<String> {
+        return try {
+            val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", "ps -A -o NAME"))
+            val names = mutableSetOf<String>()
+            proc.inputStream.bufferedReader().useLines { lines ->
+                for (rawLine in lines) {
+                    val name = rawLine.trim().substringBefore(":")
+                    if (name.isNotEmpty() && name != "NAME") {
+                        names.add(name)
+                    }
+                }
+            }
+            proc.waitFor()
+            names
+        } catch (_: Throwable) {
+            emptySet()
+        }
+    }
+
     override fun forceStopPackages(packageNames: Array<out String>?): Int {
         val list = packageNames
             ?.mapNotNull { raw ->
@@ -73,14 +91,32 @@ class ForceStopUserService : IForceStopService.Stub() {
             ?.distinct()
             ?: emptyList()
         if (list.isEmpty()) return 0
+        val activeProcs = getActiveProcessNames()
+        val targets = if (activeProcs.isNotEmpty()) {
+            list.filter { pkg -> activeProcs.any { procName -> procName == pkg || procName.startsWith("$pkg:") } }
+        } else {
+            list
+        }
+        if (targets.isEmpty()) return 0
         return try {
-            val joined = list.joinToString("; ") { pkg ->
-                val safe = pkg.replace("'", "'\\''")
-                "am force-stop '$safe'"
+            var allOk = true
+            val chunks = targets.chunked(5)
+            chunks.forEachIndexed { index, group ->
+                val joined = group.joinToString("; ") { pkg ->
+                    val safe = pkg.replace("'", "'\\''")
+                    "am force-stop '$safe'"
+                }
+                val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", joined))
+                val code = proc.waitFor()
+                if (code != 0) allOk = false
+                if (index < chunks.lastIndex) {
+                    try {
+                        Thread.sleep(60L)
+                    } catch (_: InterruptedException) {
+                    }
+                }
             }
-            val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", joined))
-            val code = proc.waitFor()
-            if (code == 0) list.size else -2
+            if (allOk) targets.size else -2
         } catch (e: Exception) {
             Log.e("ForceStopUserService", "Erreur batch am force-stop", e)
             -3
