@@ -258,7 +258,7 @@ object ShizukuEmbargoExecutor {
         if (isRunningBatch) return
         val svc = boundService ?: return
         isRunningBatch = true
-        Thread {
+        embargoExecutor.execute {
             try {
                 if (FocusController.focusActive.value) {
                     svc.forceStopPackages(targets.toTypedArray())
@@ -268,6 +268,6 @@ object ShizukuEmbargoExecutor {
             } finally {
                 isRunningBatch = false
             }
-        }.start()
+        }
     }
 }
