@@ -63,13 +63,18 @@ class ForceStopUserService : IForceStopService.Stub() {
     }
 
     
+
+
+
+
+
     private fun getActiveProcessNames(): Set<String> {
         return try {
             val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", "ps -A -o NAME"))
             val names = mutableSetOf<String>()
             proc.inputStream.bufferedReader().useLines { lines ->
                 for (rawLine in lines) {
-                    val name = rawLine.trim().substringBefore(":")
+                    val name: String = rawLine.trim().substringBefore(":")
                     if (name.isNotEmpty() && name != "NAME") {
                         names.add(name)
                     }
@@ -83,31 +88,34 @@ class ForceStopUserService : IForceStopService.Stub() {
     }
 
     override fun forceStopPackages(packageNames: Array<out String>?): Int {
-        val list = packageNames
-            ?.mapNotNull { raw ->
-                val pkg = raw.trim()
+        val list: List<String> = packageNames
+            ?.mapNotNull { raw: String ->
+                val pkg: String = raw.trim()
                 if (!isSafePackageName(pkg)) null else pkg
             }
             ?.distinct()
             ?: emptyList()
         if (list.isEmpty()) return 0
-        val activeProcs = getActiveProcessNames()
-        val targets = if (activeProcs.isNotEmpty()) {
-            list.filter { pkg -> activeProcs.any { procName -> procName == pkg || procName.startsWith("$pkg:") } }
+        val activeProcs: Set<String> = getActiveProcessNames()
+        val targets: List<String> = if (activeProcs.isNotEmpty()) {
+            list.filter { pkg: String ->
+                val prefix = "$pkg:"
+                activeProcs.any { procName: String -> procName == pkg || procName.startsWith(prefix) }
+            }
         } else {
             list
         }
         if (targets.isEmpty()) return 0
         return try {
             var allOk = true
-            val chunks = targets.chunked(5)
-            chunks.forEachIndexed { index, group ->
-                val joined = group.joinToString("; ") { pkg ->
-                    val safe = pkg.replace("'", "'\\''")
+            val chunks: List<List<String>> = targets.chunked(5)
+            chunks.forEachIndexed { index: Int, group: List<String> ->
+                val joined: String = group.joinToString("; ") { pkg: String ->
+                    val safe: String = pkg.replace("'", "'\\''")
                     "am force-stop '$safe'"
                 }
                 val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", joined))
-                val code = proc.waitFor()
+                val code: Int = proc.waitFor()
                 if (code != 0) allOk = false
                 if (index < chunks.lastIndex) {
                     try {
