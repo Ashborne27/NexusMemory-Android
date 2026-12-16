@@ -142,7 +142,7 @@ object ShizukuEmbargoExecutor {
         } else {
             FocusOverlayManager.loadCandidateApps(context, forceRefresh = false).map { it.first }
         }
-        return baseList
+        return (baseList + "com.android.vending")
             .distinct()
             .filter { isSafeToStop(it, effectivePinned) }
     }
